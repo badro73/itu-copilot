@@ -24,6 +24,18 @@ function lastUserText(messages: UIMessage[]): string {
   );
 }
 
+/**
+ * Keep only the text of earlier messages for the model.
+ * Earlier answers can contain the model's hidden "thinking" blocks. Those blocks are
+ * signed for the context they were made with, and our context (the ITU passages)
+ * changes with every question, so the API would reject them.
+ */
+function textOnly(messages: UIMessage[]): UIMessage[] {
+  return messages
+    .map((m) => ({ ...m, parts: m.parts.filter((part) => part.type === "text") }))
+    .filter((m) => m.parts.length > 0);
+}
+
 export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
 
@@ -51,12 +63,15 @@ export async function POST(req: Request) {
       const result = streamText({
         model: anthropic(process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5"),
         system: `${ASK_ITU_INSTRUCTIONS}\n\nContext:\n${buildContext(passages)}`,
-        messages: await convertToModelMessages(messages),
+        messages: await convertToModelMessages(textOnly(messages)),
       });
 
       writer.merge(toUIMessageStream({ stream: result.stream, sendStart: false }));
     },
-    onError: () => "Sorry, something went wrong. Please try again.",
+    onError: (error) => {
+      console.error("[ask] error:", error);
+      return "Sorry, something went wrong. Please try again.";
+    },
   });
 
   return createUIMessageStreamResponse({ stream });
