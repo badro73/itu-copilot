@@ -5,6 +5,7 @@
  * Usage: make corpus-download
  */
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const dir = path.join(process.cwd(), "corpus");
@@ -13,13 +14,19 @@ await mkdir(path.join(dir, "files"), { recursive: true });
 
 const ok = [];
 for (const source of sources) {
+  const target = path.join(dir, "files", source.file);
+  if (existsSync(target) && readFileSync(target).subarray(0, 4).toString() === "%PDF") {
+    ok.push(source);
+    console.log(`✔ ${source.title} (already downloaded)`);
+    continue;
+  }
   try {
     const res = await fetch(source.url, { headers: { "User-Agent": "Mozilla/5.0 (itu-copilot demo)" } });
     const bytes = Buffer.from(await res.arrayBuffer());
     if (!res.ok || bytes.subarray(0, 4).toString() !== "%PDF") {
       throw new Error(`HTTP ${res.status}, not a PDF`);
     }
-    await writeFile(path.join(dir, "files", source.file), bytes);
+    await writeFile(target, bytes);
     ok.push(source);
     console.log(`✔ ${source.title} (${Math.round(bytes.length / 1024)} KB)`);
   } catch (error) {

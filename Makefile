@@ -12,7 +12,7 @@ install: ## Install the Node.js dependencies
 env: ## Create .env.local from .env.example (then add your API key)
 	@if [ -f .env.local ]; then echo ".env.local already exists"; else cp .env.example .env.local && echo "Created .env.local: add your ANTHROPIC_API_KEY"; fi
 
-corpus: ## Create corpus/sources.json from the example
+corpus: ## Use your own documents: create corpus/sources.json from the example
 	@if [ -f corpus/sources.json ]; then echo "corpus/sources.json already exists"; else cp corpus/sources.example.json corpus/sources.json && echo "Created corpus/sources.json: list your public ITU documents"; fi
 
 corpus-download: ## Download the public ITU documents and fill corpus/sources.json
@@ -58,10 +58,10 @@ check: ## Lint + type check
 build: ## Build for production
 	npm run build
 
-setup: ## First time: install, .env.local, database and table
-	$(MAKE) install env corpus db-up db-schema
+setup: ## First time: install, .env.local, database, download + load the ITU documents
+	$(MAKE) install env db-up db-schema corpus-download ingest
 	@echo ""
-	@echo "Next: add your API key in .env.local, put documents in corpus/files/, list them in corpus/sources.json, then run: make ingest && make dev"
+	@echo "Almost ready: add your ANTHROPIC_API_KEY in .env.local, then run: make dev"
 
 history-clear: ## Delete all saved conversations (history)
 	docker compose exec -T db psql -U copilot -d copilot -c "TRUNCATE conversations"
