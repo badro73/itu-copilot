@@ -20,3 +20,16 @@ CREATE TABLE IF NOT EXISTS pages (
 );
 
 CREATE INDEX IF NOT EXISTS pages_title_idx ON pages (title, page);
+
+-- History of the agents: one row per conversation, meeting analysis or report.
+-- No login yet: everyone using this instance sees the same history.
+CREATE TABLE IF NOT EXISTS conversations (
+  id          UUID PRIMARY KEY,
+  agent       TEXT NOT NULL CHECK (agent IN ('ask', 'meetings', 'reports')),
+  title       TEXT NOT NULL,
+  data        JSONB NOT NULL,       -- messages, meeting result or report, depending on the agent
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS conversations_updated_idx ON conversations (updated_at DESC);

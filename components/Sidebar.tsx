@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AGENTS, type AgentCard } from "@/lib/agents-ui";
+import { HistoryList } from "./HistoryList";
 
 function AgentItem({ agent, active }: { agent: AgentCard; active: boolean }) {
   const live = agent.status === "live";
@@ -66,16 +67,20 @@ export function Sidebar({ onNew, newLabel = "+ New conversation" }: { onNew?: ()
         </div>
       )}
 
-      <nav className={`flex-1 space-y-1 px-3 ${onNew ? "" : "pt-4"}`}>
+      <nav className={`flex-1 overflow-y-auto px-3 pb-4 ${onNew ? "" : "pt-4"}`}>
         <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Agents</p>
-        {AGENTS.map((agent) => (
-          <AgentItem key={agent.id} agent={agent} active={agent.href === pathname} />
-        ))}
+        <div className="space-y-1">
+          {AGENTS.map((agent) => (
+            <AgentItem key={agent.id} agent={agent} active={agent.href === pathname} />
+          ))}
+        </div>
+        <HistoryList />
       </nav>
 
       <div className="border-t border-slate-200 px-5 py-4 text-xs leading-relaxed text-slate-500">
-        Demo built on public ITU documents. Answers can be wrong: always check them. Do not paste
-        confidential information. Not an official ITU product.
+        Demo built on public ITU documents. Answers can be wrong: always check them. Conversations are
+        saved in this demo&apos;s database (no login): do not paste confidential information. Not an
+        official ITU product.
       </div>
     </aside>
   );

@@ -1,7 +1,7 @@
 # ITU Copilot – all commands. Run `make` or `make help` to see them.
 
 .DEFAULT_GOAL := help
-.PHONY: corpus-download help install env corpus db-up db-schema db-down db-reset psql count ingest dev lint typecheck check build setup
+.PHONY: history-clear corpus-download help install env corpus db-up db-schema db-down db-reset psql count ingest dev lint typecheck check build setup
 
 help: ## Show all commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -62,3 +62,6 @@ setup: ## First time: install, .env.local, database and table
 	$(MAKE) install env corpus db-up db-schema
 	@echo ""
 	@echo "Next: add your API key in .env.local, put documents in corpus/files/, list them in corpus/sources.json, then run: make ingest && make dev"
+
+history-clear: ## Delete all saved conversations (history)
+	docker compose exec -T db psql -U copilot -d copilot -c "TRUNCATE conversations"
