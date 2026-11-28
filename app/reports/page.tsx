@@ -4,8 +4,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { AgentAvatar } from "@/components/AgentAvatar";
+import { AgentHeader } from "@/components/AgentHeader";
+import { AgentThinking } from "@/components/AgentThinking";
 import { CopyButton } from "@/components/CopyButton";
 import { Sidebar } from "@/components/Sidebar";
+import { agentById } from "@/lib/agents-ui";
 import type { DocumentInfo } from "@/lib/documents";
 import { loadHistory, newConversationId, saveHistory } from "@/lib/history-client";
 import { LANGUAGES, MAX_DOCUMENT_CHARS, REPORT_TYPES, type Language, type ReportType } from "@/lib/report";
@@ -52,6 +56,7 @@ function ReportDrafter() {
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
+  const rae = agentById("reports");
 
   // History: id of the open report, and the ?c= in the URL.
   const router = useRouter();
@@ -164,21 +169,21 @@ function ReportDrafter() {
       <Sidebar onNew={reset} newLabel="+ New report" />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
-          <div>
-            <h1 className="font-semibold text-brand-900">Report Drafter</h1>
-            <p className="text-xs text-slate-500">A first draft of a report from one document, with page references</p>
-          </div>
-          <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 ring-1 ring-amber-200">
-            Demo
-          </span>
-        </header>
+        <AgentHeader agentId="reports" subtitle="A first draft of a report from one document, with page references" />
 
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-8">
             {showForm ? (
               <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div>
+                  <div className="mb-5 flex items-center gap-4 border-b border-slate-100 pb-5">
+                    <span className="hidden shrink-0 sm:block">
+                      <AgentAvatar {...rae.look} mood="wave" size={84} />
+                    </span>
+                    <p className="font-display text-2xl font-bold text-brand-900">
+                      Pick a document, {rae.persona} writes the first draft
+                    </p>
+                  </div>
                   <h2 className="text-xl font-semibold text-brand-900">1. Choose a document</h2>
                   <div className="mt-3 inline-flex rounded-lg border border-slate-300 p-0.5 text-sm">
                     {(["library", "upload"] as const).map((m) => (
@@ -274,7 +279,7 @@ function ReportDrafter() {
                     type="button"
                     onClick={generate}
                     disabled={!ready}
-                    className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-900 disabled:opacity-40"
+                    className="min-h-11 rounded-xl bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-40"
                   >
                     Write the draft
                   </button>
@@ -337,6 +342,14 @@ function ReportDrafter() {
                   <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
                 )}
 
+                {loading && !report && (
+                  <AgentThinking
+                    agentId="reports"
+                    title={`${rae.persona} is reading the document…`}
+                    steps={["Reading every page", "Picking the key messages", "Writing the draft with page references"]}
+                  />
+                )}
+
                 <article className="answer rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                   {report ? (
                     <ReactMarkdown
@@ -352,16 +365,7 @@ function ReportDrafter() {
                       {linkPages(report, meta?.url ?? "")}
                     </ReactMarkdown>
                   ) : (
-                    !error && (
-                      <div className="flex items-center gap-2 text-sm text-slate-500">
-                        <span className="flex gap-1">
-                          <span className="dot h-1.5 w-1.5 rounded-full bg-brand-600" />
-                          <span className="dot h-1.5 w-1.5 rounded-full bg-brand-600" />
-                          <span className="dot h-1.5 w-1.5 rounded-full bg-brand-600" />
-                        </span>
-                        Reading the document…
-                      </div>
-                    )
+                    !error && <p className="text-sm text-slate-500">The draft will appear here.</p>
                   )}
                 </article>
                 {!loading && report && (

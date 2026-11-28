@@ -8,6 +8,12 @@ A small demo of internal AI assistants for ITU staff:
 
 Built by Badreddine BOUKHALFA as a portfolio project for ITU's internal AI and automation work.
 
+## Interface
+
+A home page presents the team as three original animated characters: **Ada** (Ask ITU AI), **Milo** (Meeting Assistant)
+and **Rae** (Report Drafter). They are pure SVG (`components/AgentAvatar.tsx`): they float, blink, wave and show a
+"thinking" bubble while the agent works. Animations are CSS only and stop when the user asks for reduced motion.
+
 ## How Ask ITU AI works
 
 1. **Ingestion** – public ITU documents (PDF, .txt, .md) are split into overlapping passages of about 500 words (short pages are merged) and stored in PostgreSQL.
@@ -42,7 +48,7 @@ The sidebar lists them; a click reopens the item (`?c=<id>` in the URL) and an A
 - The assistant says "I could not find this…" instead of inventing.
 - Only public documents are used. No personal data is stored. A disclaimer is shown in the UI.
 - Meeting notes are treated as data, not instructions. Users are told not to paste confidential information.
-- History is saved in PostgreSQL so work is not lost; every item can be deleted (🗑 in the sidebar, or `make history-clear`). There is no login yet, so everyone using one instance sees the same history: fine for a local demo, not for production.
+- History is saved in PostgreSQL so work is not lost; every item can be deleted (bin icon in the sidebar, or `make history-clear`). There is no login yet, so everyone using one instance sees the same history: fine for a local demo, not for production.
 
 ## Run it locally
 
@@ -53,7 +59,7 @@ make setup     # install, create .env.local and corpus/sources.json, start Postg
 # 1. add your ANTHROPIC_API_KEY in .env.local
 # 2. put public ITU documents in corpus/files/ and list them in corpus/sources.json
 make ingest    # load the documents
-make dev       # open http://localhost:3000 (Meeting Assistant: /meetings)
+make dev       # open http://localhost:3000 (Ask ITU AI: /ask, Meetings: /meetings, Reports: /reports)
 ```
 
 Run `make` to see all commands (database console, reset, passage count, lint, build...).

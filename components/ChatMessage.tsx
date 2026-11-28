@@ -4,6 +4,8 @@ import type { UIMessage } from "ai";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { agentById } from "@/lib/agents-ui";
+import { AgentAvatar } from "./AgentAvatar";
 import { SourceList } from "./SourceList";
 
 function textOf(message: UIMessage): string {
@@ -23,11 +25,12 @@ function citedIdsOf(text: string): Set<string> {
 export function ChatMessage({ message }: { message: UIMessage }) {
   const [copied, setCopied] = useState(false);
   const text = textOf(message);
+  const ada = agentById("ask");
 
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-brand-700 px-4 py-2.5 text-white">
+      <div className="msg-in flex justify-end">
+        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-brand-900 px-4 py-2.5 leading-relaxed text-white">
           {text}
         </div>
       </div>
@@ -35,11 +38,11 @@ export function ChatMessage({ message }: { message: UIMessage }) {
   }
 
   return (
-    <div className="flex gap-3">
-      <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-xs font-bold text-brand-700">
-        AI
-      </div>
-      <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-5 py-4 shadow-sm">
+    <div className="msg-in flex gap-3">
+      <span className="flex h-12 w-11 shrink-0 justify-center overflow-hidden rounded-2xl" style={{ background: ada.tint }}>
+        <AgentAvatar {...ada.look} size={44} animate={false} />
+      </span>
+      <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-5 py-4 shadow-[0_12px_28px_-22px_rgba(11,42,68,0.4)]">
         <div className="answer text-[15px] leading-relaxed text-slate-700">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}

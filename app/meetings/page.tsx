@@ -3,8 +3,12 @@
 import { experimental_useObject as useObject } from "@ai-sdk/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { AgentAvatar } from "@/components/AgentAvatar";
+import { AgentHeader } from "@/components/AgentHeader";
+import { AgentThinking } from "@/components/AgentThinking";
 import { CopyButton } from "@/components/CopyButton";
 import { Sidebar } from "@/components/Sidebar";
+import { agentById } from "@/lib/agents-ui";
 import { loadHistory, newConversationId, saveHistory } from "@/lib/history-client";
 import { SAMPLE_MEETING } from "@/lib/meeting-sample";
 import { meetingToMarkdown } from "@/lib/meeting-markdown";
@@ -58,6 +62,7 @@ function MeetingAssistant() {
   const [editing, setEditing] = useState(true);
   const [saved, setSaved] = useState<MeetingNotes | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const milo = agentById("meetings");
 
   // History: id of the open meeting, and the ?c= in the URL.
   const router = useRouter();
@@ -124,21 +129,20 @@ function MeetingAssistant() {
       <Sidebar onNew={reset} newLabel="+ New meeting" />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
-          <div>
-            <h1 className="font-semibold text-brand-900">Meeting Assistant</h1>
-            <p className="text-xs text-slate-500">From meeting notes to decisions, actions and a follow-up email</p>
-          </div>
-          <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 ring-1 ring-amber-200">
-            Demo
-          </span>
-        </header>
+        <AgentHeader agentId="meetings" subtitle="From meeting notes to decisions, actions and a follow-up email" />
 
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-8">
             {editing ? (
               <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="text-xl font-semibold text-brand-900">Paste your meeting notes</h2>
+                <div className="flex items-center gap-4">
+                  <span className="hidden shrink-0 sm:block">
+                    <AgentAvatar {...milo.look} mood="wave" size={84} />
+                  </span>
+                  <h2 className="font-display text-2xl font-bold text-brand-900">
+                    Paste your meeting notes, {milo.persona} does the rest
+                  </h2>
+                </div>
                 <p className="mt-1 text-sm text-slate-500">
                   Rough notes or a transcript (for example from Teams). The assistant only uses what is
                   written: missing owners or deadlines are marked “Not stated”.
@@ -183,7 +187,7 @@ function MeetingAssistant() {
                     type="button"
                     onClick={analyse}
                     disabled={!canAnalyse}
-                    className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-900 disabled:opacity-40"
+                    className="min-h-11 rounded-xl bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-40"
                   >
                     Analyse
                   </button>
@@ -219,6 +223,14 @@ function MeetingAssistant() {
                   <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                     Something went wrong. Check that the API key is set, then try again.
                   </div>
+                )}
+
+                {isLoading && !object?.summary && (
+                  <AgentThinking
+                    agentId="meetings"
+                    title={`${milo.persona} is reading your notes…`}
+                    steps={["Finding what was decided", "Listing who does what, by when", "Drafting the follow-up email"]}
+                  />
                 )}
 
                 <Card title="Summary">

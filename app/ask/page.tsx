@@ -4,9 +4,12 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { AgentAvatar } from "@/components/AgentAvatar";
+import { AgentHeader } from "@/components/AgentHeader";
+import { AgentThinking } from "@/components/AgentThinking";
 import { ChatMessage } from "@/components/ChatMessage";
 import { Sidebar } from "@/components/Sidebar";
-import { EXAMPLES } from "@/lib/agents-ui";
+import { agentById, EXAMPLES } from "@/lib/agents-ui";
 import { loadHistory, newConversationId, saveHistory } from "@/lib/history-client";
 
 type AskHistory = { messages: UIMessage[] };
@@ -34,6 +37,7 @@ function AskItu() {
     transport: new DefaultChatTransport({ api: "/api/ask" }),
   });
   const busy = status === "submitted" || status === "streaming";
+  const ada = agentById("ask");
 
   // History: the id of the open conversation, and the ?c= in the URL.
   const router = useRouter();
@@ -87,31 +91,29 @@ function AskItu() {
       <Sidebar onNew={newConversation} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
-          <div>
-            <h1 className="font-semibold text-brand-900">Ask ITU AI</h1>
-            <p className="text-xs text-slate-500">Grounded answers from public ITU documents</p>
-          </div>
-          <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 ring-1 ring-amber-200">
-            Demo
-          </span>
-        </header>
+        <AgentHeader agentId="ask" subtitle="Grounded answers from public ITU documents, with sources" />
 
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
             {messages.length === 0 && (
-              <div className="pt-8 text-center">
-                <h2 className="text-2xl font-semibold text-brand-900">How can I help you today?</h2>
+              <div className="pt-4 text-center">
+                <div className="enter relative mx-auto w-fit">
+                  <AgentAvatar {...ada.look} mood="wave" size={170} label={`${ada.persona}, ${ada.name}`} />
+                  <div className="bubble absolute -right-48 top-4 hidden w-52 rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-3 text-left text-sm text-brand-900 shadow-lg sm:block">
+                    Hi, I&apos;m {ada.persona}! I answer only from ITU documents.
+                  </div>
+                </div>
+                <h2 className="mt-4 font-display text-3xl font-bold text-brand-900">How can I help you today?</h2>
                 <p className="mx-auto mt-2 max-w-md text-slate-500">
-                  Ask about ITU strategy, study groups, governance or AI. Every answer cites the
-                  documents it comes from.
+                  Ask about ITU strategy, study groups, governance or AI. Every answer cites the documents it comes
+                  from.
                 </p>
                 <div className="mt-8 grid gap-3 text-left sm:grid-cols-2">
                   {EXAMPLES.map((example) => (
                     <button
                       key={example.question}
                       onClick={() => ask(example.question)}
-                      className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm transition hover:border-brand-600 hover:shadow"
+                      className="lift rounded-2xl border border-slate-200 bg-white p-4 text-sm"
                     >
                       <span className="text-xs font-semibold uppercase tracking-wide text-brand-600">
                         {example.label}
@@ -128,14 +130,11 @@ function AskItu() {
             ))}
 
             {status === "submitted" && (
-              <div className="flex items-center gap-2 pl-11 text-sm text-slate-500">
-                <span className="flex gap-1">
-                  <span className="dot h-1.5 w-1.5 rounded-full bg-brand-600" />
-                  <span className="dot h-1.5 w-1.5 rounded-full bg-brand-600" />
-                  <span className="dot h-1.5 w-1.5 rounded-full bg-brand-600" />
-                </span>
-                Searching ITU documents…
-              </div>
+              <AgentThinking
+                agentId="ask"
+                title={`${ada.persona} is reading the ITU documents…`}
+                steps={["Writing a few keyword searches", "Ranking passages by rare words", "Answering only from the best passages"]}
+              />
             )}
 
             {error && (
@@ -158,7 +157,7 @@ function AskItu() {
             <textarea
               rows={1}
               value={input}
-              placeholder="Ask a question about ITU…"
+              placeholder={`Ask ${ada.persona} about ITU strategy, study groups, governance…`}
               onChange={(e) => setInput(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -180,7 +179,7 @@ function AskItu() {
               <button
                 type="submit"
                 disabled={!input.trim()}
-                className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-900 disabled:opacity-40"
+                className="min-h-11 rounded-xl bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-40"
               >
                 Ask
               </button>
