@@ -1,4 +1,4 @@
-import { anthropic } from "@ai-sdk/anthropic";
+import { chatModel } from "./model";
 import { generateText } from "ai";
 
 /**
@@ -10,7 +10,7 @@ import { generateText } from "ai";
 export async function expandQuestion(question: string): Promise<string[]> {
   try {
     const { text } = await generateText({
-      model: anthropic(process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5"),
+      model: chatModel(),
       system:
         "You write search queries for a keyword search engine over official ITU documents " +
         "(Constitution, Convention, resolutions, ITU-T Recommendations, Council reports, UN AI reports). " +

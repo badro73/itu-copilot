@@ -1,4 +1,3 @@
-import { anthropic } from "@ai-sdk/anthropic";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -8,6 +7,7 @@ import {
   type UIMessage,
 } from "ai";
 import { buildContext, ASK_ITU_INSTRUCTIONS } from "@/lib/prompt";
+import { chatModel } from "@/lib/model";
 import { expandQuestion } from "@/lib/queries";
 import { searchMany } from "@/lib/search";
 
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
 
       // 3. Ask the model to answer only from those passages.
       const result = streamText({
-        model: anthropic(process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5"),
+        model: chatModel(),
         system: `${ASK_ITU_INSTRUCTIONS}\n\nContext:\n${buildContext(passages)}`,
         messages: await convertToModelMessages(textOnly(messages)),
       });
