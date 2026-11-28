@@ -49,7 +49,7 @@ export async function searchChunks(question: string, limit = 6): Promise<Passage
 }
 
 /** Run several searches and keep the best passages, without duplicates. */
-export async function searchMany(queries: string[], limit = 6): Promise<Passage[]> {
+export async function searchMany(queries: string[], limit = 8): Promise<Passage[]> {
   const best = new Map<number, Passage>();
   for (const query of queries) {
     for (const passage of await searchChunks(query, limit)) {

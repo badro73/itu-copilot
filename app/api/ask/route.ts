@@ -29,10 +29,17 @@ function lastUserText(messages: UIMessage[]): string {
  * Earlier answers can contain the model's hidden "thinking" blocks. Those blocks are
  * signed for the context they were made with, and our context (the ITU passages)
  * changes with every question, so the API would reject them.
+ * Old citation numbers are removed too: they pointed to the passages of that time.
  */
 function textOnly(messages: UIMessage[]): UIMessage[] {
   return messages
-    .map((m) => ({ ...m, parts: m.parts.filter((part) => part.type === "text") }))
+    .map((m) => ({
+      ...m,
+      parts: m.parts
+        .filter((part) => part.type === "text")
+        // Remove old citation numbers: [1] meant another passage in an earlier answer.
+        .map((part) => (m.role === "assistant" ? { ...part, text: part.text.replace(/\s*\[\d+\]/g, "") } : part)),
+    }))
     .filter((m) => m.parts.length > 0);
 }
 
