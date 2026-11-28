@@ -1,19 +1,76 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
-import { useEffect, useRef, useState } from "react";
+import { DefaultChatTransport, type UIMessage } from "ai";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { ChatMessage } from "@/components/ChatMessage";
 import { Sidebar } from "@/components/Sidebar";
 import { EXAMPLES } from "@/lib/agents-ui";
+import { loadHistory, newConversationId, saveHistory } from "@/lib/history-client";
+
+type AskHistory = { messages: UIMessage[] };
+
+/** Title of a conversation in the history: its first question. */
+function firstQuestion(messages: UIMessage[]): string {
+  const first = messages.find((m) => m.role === "user");
+  const text = first?.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim();
+  return text || "Conversation";
+}
 
 export default function AskItuPage() {
+  // useSearchParams (the ?c= of a saved conversation) needs a Suspense boundary.
+  return (
+    <Suspense>
+      <AskItu />
+    </Suspense>
+  );
+}
+
+function AskItu() {
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const { messages, sendMessage, setMessages, status, stop, error } = useChat({
     transport: new DefaultChatTransport({ api: "/api/ask" }),
   });
   const busy = status === "submitted" || status === "streaming";
+
+  // History: the id of the open conversation, and the ?c= in the URL.
+  const router = useRouter();
+  const pathname = usePathname();
+  const openId = useSearchParams().get("c");
+  const conversationId = useRef("");
+  const wasBusy = useRef(false);
+
+  // Open a saved conversation when the URL has ?c=<id>.
+  useEffect(() => {
+    if (!openId || openId === conversationId.current) return;
+    conversationId.current = openId;
+    loadHistory<AskHistory>(openId).then((saved) => {
+      if (saved) setMessages(saved.data.messages);
+    });
+  }, [openId, setMessages]);
+
+  // Save the conversation each time an answer is finished.
+  useEffect(() => {
+    if (busy) {
+      wasBusy.current = true;
+      return;
+    }
+    if (!wasBusy.current || status !== "ready" || messages.length === 0) return;
+    wasBusy.current = false;
+    conversationId.current ||= newConversationId();
+    const id = conversationId.current;
+    saveHistory(id, "ask", firstQuestion(messages), { messages } satisfies AskHistory);
+    if (openId !== id) router.replace(`${pathname}?c=${id}`);
+  }, [busy, status, messages, openId, pathname, router]);
+
+  function newConversation() {
+    stop();
+    setMessages([]);
+    conversationId.current = "";
+    router.replace(pathname);
+  }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -27,7 +84,7 @@ export default function AskItuPage() {
 
   return (
     <div className="flex h-screen">
-      <Sidebar onNew={() => setMessages([])} />
+      <Sidebar onNew={newConversation} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">

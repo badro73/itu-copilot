@@ -1,12 +1,14 @@
 "use client";
 
 import { experimental_useObject as useObject } from "@ai-sdk/react";
-import { useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { CopyButton } from "@/components/CopyButton";
 import { Sidebar } from "@/components/Sidebar";
+import { loadHistory, newConversationId, saveHistory } from "@/lib/history-client";
 import { SAMPLE_MEETING } from "@/lib/meeting-sample";
 import { meetingToMarkdown } from "@/lib/meeting-markdown";
-import { MAX_NOTES_CHARS, meetingSchema } from "@/lib/meeting-schema";
+import { MAX_NOTES_CHARS, meetingSchema, type MeetingNotes } from "@/lib/meeting-schema";
 
 function Card({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
@@ -40,20 +42,65 @@ function BulletList({ items, empty }: { items?: Array<string | undefined>; empty
   );
 }
 
+type MeetingHistory = { notes: string; result: MeetingNotes };
+
 export default function MeetingAssistantPage() {
+  // useSearchParams (the ?c= of a saved meeting) needs a Suspense boundary.
+  return (
+    <Suspense>
+      <MeetingAssistant />
+    </Suspense>
+  );
+}
+
+function MeetingAssistant() {
   const [notes, setNotes] = useState("");
   const [editing, setEditing] = useState(true);
+  const [saved, setSaved] = useState<MeetingNotes | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const { object, submit, isLoading, stop, error, clear } = useObject({
+
+  // History: id of the open meeting, and the ?c= in the URL.
+  const router = useRouter();
+  const pathname = usePathname();
+  const openId = useSearchParams().get("c");
+  const conversationId = useRef("");
+  const notesRef = useRef("");
+
+  const { object: streamed, submit, isLoading, stop, error, clear } = useObject({
     api: "/api/meeting",
     schema: meetingSchema,
+    // Save the analysis once it is complete.
+    onFinish: ({ object: result }) => {
+      if (!result) return;
+      conversationId.current ||= newConversationId();
+      const id = conversationId.current;
+      saveHistory(id, "meetings", result.title, { notes: notesRef.current, result } satisfies MeetingHistory);
+      router.replace(`${pathname}?c=${id}`);
+    },
   });
+  // What is shown: the analysis being written, or a meeting reopened from the history.
+  const object = streamed ?? saved ?? undefined;
+
+  // Open a saved meeting when the URL has ?c=<id>.
+  useEffect(() => {
+    if (!openId || openId === conversationId.current) return;
+    conversationId.current = openId;
+    loadHistory<MeetingHistory>(openId).then((item) => {
+      if (!item) return;
+      clear();
+      setNotes(item.data.notes);
+      setSaved(item.data.result);
+      setEditing(false);
+    });
+  }, [openId, clear]);
 
   const tooLong = notes.length > MAX_NOTES_CHARS;
   const canAnalyse = notes.trim().length >= 20 && !tooLong && !isLoading;
 
   function analyse() {
     if (!canAnalyse) return;
+    notesRef.current = notes;
+    setSaved(null);
     setEditing(false);
     submit({ notes });
   }
@@ -61,8 +108,11 @@ export default function MeetingAssistantPage() {
   function reset() {
     stop();
     clear();
+    setSaved(null);
     setNotes("");
     setEditing(true);
+    conversationId.current = "";
+    router.replace(pathname);
   }
 
   async function loadFile(file: File) {

@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CopyButton } from "@/components/CopyButton";
 import { Sidebar } from "@/components/Sidebar";
 import type { DocumentInfo } from "@/lib/documents";
+import { loadHistory, newConversationId, saveHistory } from "@/lib/history-client";
 import { LANGUAGES, MAX_DOCUMENT_CHARS, REPORT_TYPES, type Language, type ReportType } from "@/lib/report";
 
 type Meta = { title: string; url: string; pages: string; totalPages: number; truncated: boolean };
+type ReportHistory = { type: ReportType; language: Language; audience: string; meta: Meta; report: string };
 
 /** Turn "(p. 12)" into a link that opens the PDF at page 12. */
 function linkPages(markdown: string, url: string): string {
@@ -26,6 +29,15 @@ function download(filename: string, text: string) {
 }
 
 export default function ReportDrafterPage() {
+  // useSearchParams (the ?c= of a saved report) needs a Suspense boundary.
+  return (
+    <Suspense>
+      <ReportDrafter />
+    </Suspense>
+  );
+}
+
+function ReportDrafter() {
   const [documents, setDocuments] = useState<DocumentInfo[] | null>(null);
   const [mode, setMode] = useState<"library" | "upload">("library");
   const [title, setTitle] = useState("");
@@ -40,6 +52,29 @@ export default function ReportDrafterPage() {
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
+
+  // History: id of the open report, and the ?c= in the URL.
+  const router = useRouter();
+  const pathname = usePathname();
+  const openId = useSearchParams().get("c");
+  const reportId = useRef("");
+
+  // Open a saved report when the URL has ?c=<id>.
+  useEffect(() => {
+    if (!openId || openId === reportId.current) return;
+    reportId.current = openId;
+    loadHistory<ReportHistory>(openId).then((item) => {
+      if (!item) return;
+      const { data } = item;
+      setType(data.type);
+      setLanguage(data.language);
+      setAudience(data.audience);
+      setMeta(data.meta);
+      setReport(data.report);
+      setError("");
+      setShowForm(false);
+    });
+  }, [openId]);
 
   useEffect(() => {
     fetch("/api/documents")
@@ -71,21 +106,38 @@ export default function ReportDrafterPage() {
     try {
       const res = await fetch("/api/report", { method: "POST", body: form, signal: controller.signal });
       if (!res.ok || !res.body) throw new Error((await res.text()) || "Something went wrong.");
-      setMeta({
+      const docMeta: Meta = {
         title: decodeURIComponent(res.headers.get("x-doc-title") ?? ""),
         url: decodeURIComponent(res.headers.get("x-doc-url") ?? ""),
         pages: res.headers.get("x-doc-pages") ?? "",
         totalPages: Number(res.headers.get("x-doc-total-pages") ?? 0),
         truncated: res.headers.get("x-doc-truncated") === "true",
-      });
+      };
+      setMeta(docMeta);
 
       // Read the report as it is written, piece by piece.
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
+      let full = "";
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
-        setReport((text) => text + decoder.decode(value, { stream: true }));
+        full += decoder.decode(value, { stream: true });
+        setReport(full);
+      }
+
+      // Save the finished report in the history (each report is a new item).
+      if (full.trim()) {
+        const id = newConversationId();
+        reportId.current = id;
+        saveHistory(id, "reports", `${REPORT_TYPES[type].label} – ${docMeta.title}`, {
+          type,
+          language,
+          audience,
+          meta: docMeta,
+          report: full,
+        } satisfies ReportHistory);
+        router.replace(`${pathname}?c=${id}`);
       }
     } catch (e) {
       if ((e as Error).name !== "AbortError") setError((e as Error).message);
@@ -101,6 +153,8 @@ export default function ReportDrafterPage() {
     setMeta(null);
     setError("");
     setShowForm(true);
+    reportId.current = "";
+    router.replace(pathname);
   }
 
   const fileName = `${(meta?.title || "report").replace(/\.[a-z]+$/i, "").replace(/[^\w-]+/g, "-").slice(0, 60)}-${type}.md`;
