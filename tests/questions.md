@@ -41,3 +41,12 @@ A good result: at least 7/7 answered with correct citations, and 3/3 traps refus
 | R3 | Upload a short PDF of your own (not confidential) | Report about that file, "Based on pages 1–N" | |
 | R4 | Upload a scanned PDF (image only) | Message "No text was found…" | |
 | R5 | Check 3 page references by hand | The fact is on the cited page | |
+
+## History
+
+| # | Test | Expected | Result |
+|---|------|----------|--------|
+| H1 | Ask 2 questions, reload the page | One item in History, both answers come back | |
+| H2 | Analyse a meeting, click "+ New meeting", click the item | The analysis comes back | |
+| H3 | Write a report, open it from History | Same report, page links still work | |
+| H4 | Delete an item with 🗑 | It disappears, and is gone after reload | |
