@@ -8,7 +8,8 @@ import {
   type UIMessage,
 } from "ai";
 import { buildContext, ASK_ITU_INSTRUCTIONS } from "@/lib/prompt";
-import { searchChunks } from "@/lib/search";
+import { expandQuestion } from "@/lib/queries";
+import { searchMany } from "@/lib/search";
 
 export const maxDuration = 30;
 
@@ -26,8 +27,10 @@ function lastUserText(messages: UIMessage[]): string {
 export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
 
-  // 1. Retrieve the most relevant passages from the ITU documents.
-  const passages = await searchChunks(lastUserText(messages));
+  // 1. Retrieve the most relevant passages: the question itself plus a few
+  //    reformulated keyword searches written by the model.
+  const queries = await expandQuestion(lastUserText(messages));
+  const passages = await searchMany(queries);
 
   const stream = createUIMessageStream({
     execute: async ({ writer }) => {
