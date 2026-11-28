@@ -1,0 +1,61 @@
+# ITU Copilot – all commands. Run `make` or `make help` to see them.
+
+.DEFAULT_GOAL := help
+.PHONY: help install env corpus db-up db-schema db-down db-reset psql count ingest dev lint typecheck check build setup
+
+help: ## Show all commands
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+install: ## Install the Node.js dependencies
+	npm install
+
+env: ## Create .env.local from .env.example (then add your API key)
+	@if [ -f .env.local ]; then echo ".env.local already exists"; else cp .env.example .env.local && echo "Created .env.local: add your ANTHROPIC_API_KEY"; fi
+
+corpus: ## Create corpus/sources.json from the example
+	@if [ -f corpus/sources.json ]; then echo "corpus/sources.json already exists"; else cp corpus/sources.example.json corpus/sources.json && echo "Created corpus/sources.json: list your public ITU documents"; fi
+
+db-up: ## Start PostgreSQL (Docker)
+	docker compose up -d
+	@echo "Waiting for PostgreSQL..."
+	@until docker compose exec -T db pg_isready -U copilot >/dev/null 2>&1; do sleep 1; done
+	@echo "PostgreSQL is ready"
+
+db-schema: ## Create the chunks table
+	docker compose exec -T db psql -U copilot copilot < db/schema.sql
+
+db-down: ## Stop PostgreSQL (data is kept)
+	docker compose down
+
+db-reset: ## Delete the database and start again from zero
+	docker compose down -v
+	$(MAKE) db-up db-schema
+
+psql: ## Open a SQL console on the database
+	docker compose exec db psql -U copilot copilot
+
+count: ## Count the passages loaded in the database
+	docker compose exec -T db psql -U copilot copilot -c "SELECT title, COUNT(*) AS passages FROM chunks GROUP BY title ORDER BY title;"
+
+ingest: ## Load the documents of corpus/ into the database
+	npm run ingest
+
+dev: ## Start the app on http://localhost:3000
+	npm run dev
+
+lint: ## Check the code style
+	npm run lint
+
+typecheck: ## Check the TypeScript types
+	npm run typecheck
+
+check: ## Lint + type check
+	$(MAKE) lint typecheck
+
+build: ## Build for production
+	npm run build
+
+setup: ## First time: install, .env.local, database and table
+	$(MAKE) install env corpus db-up db-schema
+	@echo ""
+	@echo "Next: add your API key in .env.local, put documents in corpus/files/, list them in corpus/sources.json, then run: make ingest && make dev"

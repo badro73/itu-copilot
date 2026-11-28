@@ -21,17 +21,17 @@ Built by Badreddine BOUKHALFA as a portfolio project for ITU's internal AI and a
 
 ## Run it locally
 
-Requirements: Node.js 20+, Docker, an Anthropic API key.
+Requirements: Node.js 20+, Docker, an Anthropic API key, `make`.
 
 ```bash
-npm install
-cp .env.example .env.local        # add your ANTHROPIC_API_KEY
-npm run db:up                     # start PostgreSQL
-npm run db:schema                 # create the table
-# put public ITU documents in corpus/files/ and list them in corpus/sources.json
-npm run ingest                    # load the documents
-npm run dev                       # open http://localhost:3000
+make setup     # install, create .env.local and corpus/sources.json, start PostgreSQL, create the table
+# 1. add your ANTHROPIC_API_KEY in .env.local
+# 2. put public ITU documents in corpus/files/ and list them in corpus/sources.json
+make ingest    # load the documents
+make dev       # open http://localhost:3000
 ```
+
+Run `make` to see all commands (database console, reset, passage count, lint, build...).
 
 ## Tech stack
 
