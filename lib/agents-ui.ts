@@ -1,9 +1,10 @@
-/** Agents shown in the sidebar. Only "Ask ITU AI" is live for now. */
+/** Agents shown in the sidebar. "href" is the page of a live agent. */
 export type AgentCard = {
   id: string;
   name: string;
   description: string;
   status: "live" | "soon";
+  href?: string;
 };
 
 export const AGENTS: AgentCard[] = [
@@ -12,12 +13,14 @@ export const AGENTS: AgentCard[] = [
     name: "Ask ITU AI",
     description: "Answers from public ITU documents, with sources.",
     status: "live",
+    href: "/",
   },
   {
     id: "meetings",
     name: "Meeting Assistant",
     description: "Turns meeting notes into decisions and actions.",
-    status: "soon",
+    status: "live",
+    href: "/meetings",
   },
   {
     id: "reports",
