@@ -15,6 +15,11 @@ function linkCitations(text: string, messageId: string): string {
   return text.replace(/\[(\d+)\](?!\()/g, (_, n) => `[${n}](#src-${messageId}-${n})`);
 }
 
+/** Citation numbers used in the answer, e.g. "[1] ... [3]" gives {"1", "3"}. */
+function citedIdsOf(text: string): Set<string> {
+  return new Set([...text.matchAll(/\[(\d+)\]/g)].map((match) => match[1]));
+}
+
 export function ChatMessage({ message }: { message: UIMessage }) {
   const [copied, setCopied] = useState(false);
   const text = textOf(message);
@@ -58,7 +63,7 @@ export function ChatMessage({ message }: { message: UIMessage }) {
           </ReactMarkdown>
         </div>
 
-        <SourceList message={message} />
+        <SourceList message={message} citedIds={citedIdsOf(text)} />
 
         {text && (
           <div className="mt-3 flex justify-end">

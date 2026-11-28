@@ -38,8 +38,9 @@ export async function POST(req: Request) {
         writer.write({
           type: "source-url",
           sourceId: String(i + 1),
-          url: p.url,
-          title: p.page ? `${p.title} (p. ${p.page})` : p.title,
+          // "#page=N" makes the PDF open directly at the right page.
+          url: p.page ? `${p.url}#page=${p.page}` : p.url,
+          title: p.title,
         });
       });
 
