@@ -24,7 +24,7 @@ db-up: ## Start PostgreSQL (Docker)
 	@until docker compose exec -T db pg_isready -U copilot >/dev/null 2>&1; do sleep 1; done
 	@echo "PostgreSQL is ready"
 
-db-schema: ## Create the chunks table
+db-schema: ## Create the tables (chunks, pages)
 	docker compose exec -T db psql -U copilot copilot < db/schema.sql
 
 db-down: ## Stop PostgreSQL (data is kept)
