@@ -3,7 +3,7 @@
  *
  * 1. Read corpus/sources.json (file, title, public url for each document).
  * 2. Extract the text (PDF page by page, or plain .txt / .md files).
- * 3. Split it into overlapping passages.
+ * 3. Split it into overlapping passages (short pages are merged, each passage keeps its first page).
  * 4. Insert each passage into the `chunks` table.
  *
  * Usage: npm run ingest
@@ -12,7 +12,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFParse } from "pdf-parse";
 import { Pool } from "pg";
-import { chunkText } from "../lib/chunk";
+import { chunkPages } from "../lib/chunk";
 
 type Source = { file: string; title: string; url: string };
 type Page = { page: number | null; text: string };
@@ -46,14 +46,12 @@ async function main() {
   for (const source of sources) {
     const pages = await extractPages(path.join(CORPUS_DIR, "files", source.file));
     let count = 0;
-    for (const { page, text } of pages) {
-      for (const content of chunkText(text)) {
-        await pool.query(
-          "INSERT INTO chunks (title, url, page, content) VALUES ($1, $2, $3, $4)",
-          [source.title, source.url, page, content],
-        );
-        count++;
-      }
+    for (const { page, content } of chunkPages(pages)) {
+      await pool.query(
+        "INSERT INTO chunks (title, url, page, content) VALUES ($1, $2, $3, $4)",
+        [source.title, source.url, page, content],
+      );
+      count++;
     }
     console.log(`✔ ${source.title}: ${count} passages`);
     total += count;
