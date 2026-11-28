@@ -26,7 +26,8 @@ export const AGENTS: AgentCard[] = [
     id: "reports",
     name: "Report Drafter",
     description: "Summarises documents and drafts reports.",
-    status: "soon",
+    status: "live",
+    href: "/reports",
   },
 ];
 
