@@ -1,5 +1,8 @@
 # Corpus
 
+**Quick start:** `make corpus-download` downloads 8 public ITU documents listed in
+`itu-public-sources.json` and writes `sources.json` for you. Then run `make ingest`.
+
 Put **public** ITU documents (PDF, .txt or .md) in `corpus/files/`, then list them in
 `corpus/sources.json` (copy `sources.example.json`). Each entry needs:
 

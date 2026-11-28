@@ -1,7 +1,7 @@
 # ITU Copilot – all commands. Run `make` or `make help` to see them.
 
 .DEFAULT_GOAL := help
-.PHONY: help install env corpus db-up db-schema db-down db-reset psql count ingest dev lint typecheck check build setup
+.PHONY: corpus-download help install env corpus db-up db-schema db-down db-reset psql count ingest dev lint typecheck check build setup
 
 help: ## Show all commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -14,6 +14,9 @@ env: ## Create .env.local from .env.example (then add your API key)
 
 corpus: ## Create corpus/sources.json from the example
 	@if [ -f corpus/sources.json ]; then echo "corpus/sources.json already exists"; else cp corpus/sources.example.json corpus/sources.json && echo "Created corpus/sources.json: list your public ITU documents"; fi
+
+corpus-download: ## Download the public ITU documents and fill corpus/sources.json
+	node scripts/download-corpus.mjs
 
 db-up: ## Start PostgreSQL (Docker)
 	docker compose up -d
