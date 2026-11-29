@@ -1,4 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import type { DocumentInfo } from "@/shared/knowledge/document-info";
+import { FILE_TOO_BIG, isTooBig, MAX_UPLOAD_MB } from "@/shared/reports/report-options";
 import { readableShare } from "../lib/document-share";
 import type { ReportSettings, SourceMode } from "../lib/report-settings";
 
@@ -45,6 +49,14 @@ function LibraryPicker({ settings, documents, onChange }: Props) {
 }
 
 function UploadPicker({ onChange }: Pick<Props, "onChange">) {
+  const [tooBig, setTooBig] = useState(false);
+
+  function pick(file: File | null) {
+    const rejected = Boolean(file && isTooBig(file));
+    setTooBig(rejected);
+    onChange({ file: rejected ? null : file });
+  }
+
   return (
     <div className="mt-3">
       <label htmlFor="upload" className="sr-only">
@@ -54,10 +66,13 @@ function UploadPicker({ onChange }: Pick<Props, "onChange">) {
         id="upload"
         type="file"
         accept=".pdf,.txt,.md,application/pdf,text/plain"
-        onChange={(event) => onChange({ file: event.currentTarget.files?.[0] ?? null })}
+        onChange={(event) => pick(event.currentTarget.files?.[0] ?? null)}
         className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"
       />
-      <p className="mt-2 text-xs text-slate-500">PDF with text (not scanned) or .txt, max 15 MB. Do not upload confidential documents.</p>
+      {tooBig && <p role="alert" className="mt-2 text-xs text-red-700">{FILE_TOO_BIG}</p>}
+      <p className="mt-2 text-xs text-slate-500">
+        PDF with text (not scanned) or .txt, max {MAX_UPLOAD_MB} MB. Do not upload confidential documents.
+      </p>
     </div>
   );
 }

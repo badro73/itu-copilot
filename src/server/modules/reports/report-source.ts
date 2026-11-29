@@ -1,4 +1,4 @@
-import { MAX_UPLOAD_BYTES } from "@/shared/reports/report-options";
+import { FILE_TOO_BIG, isTooBig } from "@/shared/reports/report-options";
 import { badRequest, tooLarge } from "../../http/http-error";
 import { isPdf, pdfPages } from "../knowledge/ingestion/extract-pages";
 import { getDocumentPages } from "../knowledge/queries/get-document-pages";
@@ -16,7 +16,7 @@ async function uploadedPages(file: File): Promise<PageText[]> {
 }
 
 export async function sourceFromUpload(file: File): Promise<ReportSource> {
-  if (file.size > MAX_UPLOAD_BYTES) throw tooLarge("The file is too big (max 15 MB).");
+  if (isTooBig(file)) throw tooLarge(FILE_TOO_BIG);
   return { title: file.name, url: "", pages: await uploadedPages(file) };
 }
 

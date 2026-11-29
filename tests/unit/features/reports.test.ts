@@ -34,3 +34,17 @@ describe("report helpers", () => {
     expect([form.get("title"), form.get("language"), form.get("file")]).toEqual(["Constitution", "French", null]);
   });
 });
+
+describe("upload size", () => {
+  it("refuses files above the online limit", async () => {
+    const { isTooBig, MAX_UPLOAD_BYTES } = await import("@/shared/reports/report-options");
+    expect(isTooBig(new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], "big.pdf"))).toBe(true);
+    expect(isTooBig(new File([new Uint8Array(1000)], "small.pdf"))).toBe(false);
+  });
+
+  it("explains a 413 from the hosting platform", async () => {
+    const { responseError } = await import("@/shared/lib/response-error");
+    const message = await responseError(new Response("Request Entity Too Large", { status: 413 }));
+    expect(message).toContain("too big");
+  });
+});
