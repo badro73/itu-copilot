@@ -88,12 +88,12 @@ question ──► the model writes 3 keyword searches ──► PostgreSQL full
 - **Ask ITU AI** – retrieval-augmented generation (RAG). Documents are split into ~500-word passages
   (short pages merged). Search uses PostgreSQL `tsvector` with TF-IDF-style weights, after a *query
   expansion* step. The model must cite every fact and say so when the answer is not in the passages.
-- **Meeting Assistant** – **structured output**: the model fills a Zod schema (`lib/meeting-schema.ts`)
+- **Meeting Assistant** – **structured output**: the model fills a Zod schema (`src/shared/meetings/meeting-schema.ts`)
   that is streamed to the page (`useObject`). Notes are treated as data, never as instructions.
 - **Report Drafter** – the whole document is sent with `[page N]` markers (up to ~100,000 tokens);
   the draft is streamed and each `(p. N)` becomes a link to the PDF page.
 - **History** – a `conversations` table (`agent`, `title`, `data` as JSONB); `?c=<id>` reopens an item.
-- **Interface** – Ada, Milo and Rae are original animated SVG characters (`components/AgentAvatar.tsx`).
+- **Interface** – Ada, Milo and Rae are original animated SVG characters (`src/shared/ui/AgentAvatar.tsx`).
   They float, blink, wave and "think" while the agent works. CSS only, off when the system asks for reduced motion.
 
 ## Responsible AI choices
@@ -106,17 +106,33 @@ question ──► the model writes 3 keyword searches ──► PostgreSQL full
 - **Clear limits**: no login yet, so everyone using one instance sees the same history. Fine for a
   local demo, not for production. Users are told not to paste confidential information.
 
-## Project structure
+## Architecture
+
+Server code is organised by **layer**, browser code by **feature**, and reads are kept apart from writes (**CQS**).
+The decision and the options considered are in [docs/adr/0001-architecture.md](docs/adr/0001-architecture.md).
 
 ```
-app/            pages (/, /ask, /meetings, /reports) and API routes (app/api/*)
-components/     AgentAvatar, Sidebar, HistoryList, ChatMessage, SourceList…
-lib/            search, prompts, report and meeting logic, database access
-scripts/        download-corpus.mjs, ingest.ts
-db/schema.sql   tables: chunks, pages, conversations
-corpus/         list of public ITU documents (the PDFs are downloaded, not committed)
-tests/          questions.md – manual test plan (answers, traps, meetings, reports, history)
+src/
+  app/                    Next.js routes only: validate → call one use case → respond
+  server/
+    config/ db/ ai/       environment (Zod), PostgreSQL pool, Claude model
+    http/                 handle(), validate(), HttpError
+    modules/
+      knowledge/          ingestion (commands) · search, documents (queries)
+      ask/                answer-question use case, prompt, conversation rules
+      meetings/           analyse-meeting use case
+      reports/            draft-report use case
+      history/            queries/ · commands/
+  shared/                 schemas, constants, agents and UI components used on both sides
+  features/               home, ask, meetings, reports, history: components/ hooks/ lib/
+tests/unit/               Vitest tests of the pure logic
+scripts/                  download-corpus.mjs, ingest.ts
+db/schema.sql             tables: chunks, pages, conversations
 ```
+
+Principles: thin routes, one responsibility per file, short functions, Zod validation at every entry point,
+consistent `{ "error": "…" }` responses, `server-only` for code that calls the model, and no comments: names
+carry the meaning.
 
 ## Useful commands
 
@@ -129,12 +145,13 @@ tests/          questions.md – manual test plan (answers, traps, meetings, rep
 | `make count` | Count the passages per document |
 | `make history-clear` | Delete all saved conversations |
 | `make db-reset` | Delete the database and start again |
-| `make check` | Lint + TypeScript check |
+| `make test` | Run the unit tests (Vitest) |
+| `make check` | Lint + TypeScript check + unit tests |
 
 ## Tech stack
 
 Next.js 16 (App Router) · React 19 · TypeScript · Vercel AI SDK · Anthropic Claude ·
-PostgreSQL 16 (full-text search) · Docker · Tailwind CSS · Zod
+PostgreSQL 16 (full-text search) · Docker · Tailwind CSS · Zod · Vitest
 
 ## Roadmap
 
