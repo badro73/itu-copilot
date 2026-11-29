@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: test history-clear corpus-download help install env corpus db-up db-schema db-down db-reset psql count ingest dev lint typecheck check build setup
+.PHONY: remote-db test history-clear corpus-download help install env corpus db-up db-schema db-down db-reset psql count ingest dev lint typecheck check build setup
 
 help: ## Show all commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -66,3 +66,8 @@ setup: ## First time: install, .env.local, database, download + load the ITU doc
 
 history-clear: ## Delete all saved conversations (history)
 	docker compose exec -T db psql -U copilot -d copilot -c "TRUNCATE conversations"
+
+remote-db: ## Create the tables and load the ITU documents into an online database: make remote-db DATABASE_URL="postgres://..."
+	@test -n "$(DATABASE_URL)" || (echo 'Usage: make remote-db DATABASE_URL="postgres://..."' && exit 1)
+	DATABASE_URL="$(DATABASE_URL)" npx tsx scripts/apply-schema.ts
+	DATABASE_URL="$(DATABASE_URL)" npm run ingest

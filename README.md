@@ -146,7 +146,18 @@ carry the meaning.
 | `make history-clear` | Delete all saved conversations |
 | `make db-reset` | Delete the database and start again |
 | `make test` | Run the unit tests (Vitest) |
+| `make remote-db DATABASE_URL=…` | Prepare an online database (tables + ITU documents) |
 | `make check` | Lint + TypeScript check + unit tests |
+
+## Deploy (Vercel + online PostgreSQL)
+
+1. Create a PostgreSQL database (for example Neon, from the Vercel **Storage** tab) and copy its connection string.
+2. Load the tables and the ITU documents from your computer: `make remote-db DATABASE_URL="postgres://..."`
+3. Import the GitHub repository in Vercel and set the environment variables
+   `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `DATABASE_URL` and `ACCESS_CODE`.
+4. Share the link **and** the access code. Without `ACCESS_CODE`, the demo is open to anyone who has the link.
+
+Also set a monthly spend limit on your Anthropic account.
 
 ## Tech stack
 
